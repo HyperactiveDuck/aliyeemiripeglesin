@@ -1,0 +1,2073 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emir'in Hediye Sandığı</title>
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        /* Modern ve Premium Gece Teması Renkleri */
+        :root {
+            --bg-gradient-start: #0a0e17;
+            --bg-gradient-end: #161f30;
+            --box-primary: #3d2517;
+            /* Yekpare Koyu Maun/Ceviz Ahşap Rengi */
+            --box-secondary: #2a180e;
+            /* Gölgeli Koyu Ahşap Rengi */
+            --box-accent: #1c0f08;
+            /* Birleşim derzleri için en koyu ahşap tonu */
+            --text-color: #f0f3f8;
+            --modal-bg: rgba(255, 255, 255, 0.05);
+            --modal-border: rgba(255, 255, 255, 0.12);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background:
+                radial-gradient(circle at 20% 30%, rgba(136, 80, 224, 0.08), transparent 45%),
+                radial-gradient(circle at 80% 70%, rgba(224, 169, 109, 0.06), transparent 50%),
+                radial-gradient(circle at center, var(--bg-gradient-start), var(--bg-gradient-end));
+            color: var(--text-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            perspective: 1200px;
+        }
+
+        /* Yıldızlı Uzay Arka Planı */
+        .stars-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 1;
+            /* Kutunun ve elemanların arkasında kalması için */
+            overflow: hidden;
+        }
+
+        .space-star {
+            position: absolute;
+            border-radius: 50%;
+            background: #fff;
+            opacity: 0.3;
+            animation: twinkle 3s infinite ease-in-out;
+        }
+
+        @keyframes twinkle {
+
+            0%,
+            100% {
+                opacity: 0.15;
+                transform: scale(0.8);
+            }
+
+            50% {
+                opacity: 1;
+                transform: scale(1.25);
+            }
+        }
+
+        /* Yönerge */
+        .instruction {
+            position: absolute;
+            top: 40px;
+            width: 100%;
+            text-align: center;
+            font-size: 1.4rem;
+            letter-spacing: 2px;
+            color: rgba(255, 255, 255, 0.7);
+            pointer-events: none;
+            animation: pulse 2s infinite;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+            z-index: 2;
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 0.4;
+            }
+
+            50% {
+                opacity: 1;
+            }
+
+            100% {
+                opacity: 0.4;
+            }
+        }
+
+        /* 3D WebGL Canvas */
+        #three-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 150;
+            /* HTML arayüzünün üzerinde 3B modelleri göstermek için */
+        }
+
+        /* 3D CSS Kutu Tasarımı */
+        .scene {
+            width: 200px;
+            height: 60px;
+            position: relative;
+            transform-style: preserve-3d;
+            transform: rotateX(270deg) rotateY(90deg) rotateZ(50deg);
+            transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 10;
+            cursor: pointer;
+        }
+
+        .scene:hover .chest {
+            transform: scale(1.05);
+            /* Yumuşak bir büyüme efekti */
+        }
+
+        .chest {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            transform-style: preserve-3d;
+            transition: transform 0.3s ease;
+            /* Hover büyümesi için geçiş süresi */
+        }
+
+        /* Ahşap Kutu Yüzeyleri (Yatay Tahta Plaka Efekti - Tam Ortalanmış Yapı) */
+        .chest-face {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            background: linear-gradient(135deg, var(--box-primary), var(--box-secondary));
+            border: 4px solid var(--box-accent);
+            box-shadow: inset 0 0 25px rgba(0, 0, 0, 0.7), 0 5px 15px rgba(0, 0, 0, 0.5);
+            border-radius: 2px;
+        }
+
+        .chest-base {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            transform-style: preserve-3d;
+        }
+
+        /* Kutu Taban Yüzeyleri (60px yükseklik - 2px bindirme ile boşluklar kapatıldı) */
+        .chest-base .front {
+            width: 200px;
+            height: 60px;
+            transform: translate(-50%, -50%) rotateY(0deg) translateZ(75px);
+        }
+
+        .chest-base .back {
+            width: 200px;
+            height: 60px;
+            transform: translate(-50%, -50%) rotateY(180deg) translateZ(75px);
+        }
+
+        .chest-base .right {
+            width: 152px;
+            height: 60px;
+            transform: translate(-50%, -50%) rotateY(90deg) translateZ(100px);
+        }
+
+        .chest-base .left {
+            width: 152px;
+            height: 60px;
+            transform: translate(-50%, -50%) rotateY(-90deg) translateZ(100px);
+        }
+
+        .chest-base .bottom {
+            width: 202px;
+            height: 152px;
+            transform: translate(-50%, -50%) rotateX(-90deg) translateZ(30px);
+            background: #1a0f05;
+        }
+
+        /* Kapağın Yüzeyleri (Sürmeli Düz Kapak - Kutu Ağzına Oturur, Uzun Boyuna Yandan Kayarak Açılır) */
+        .chest-lid {
+            width: 196px;
+            height: 6px;
+            position: absolute;
+            transform-style: preserve-3d;
+            top: 0;
+            left: 2px;
+            /* 200px genişliğindeki kutuda tam ortalamak için (2px sol + 196px kapak + 2px sağ) */
+            transform: translate3d(0px, 3px, 0px);
+            transition: transform 1.5s cubic-bezier(0.25, 1, 0.25, 1);
+        }
+
+        .chest-lid .top {
+            width: 196px;
+            height: 148px;
+            transform: translate(-50%, -50%) rotateX(90deg) translateZ(3px);
+        }
+
+        .chest-lid .front {
+            width: 196px;
+            height: 6px;
+            transform: translate(-50%, -50%) rotateY(0deg) translateZ(74px);
+        }
+
+        .chest-lid .back {
+            width: 196px;
+            height: 6px;
+            transform: translate(-50%, -50%) rotateY(180deg) translateZ(74px);
+        }
+
+        .chest-lid .right {
+            width: 148px;
+            height: 6px;
+            transform: translate(-50%, -50%) rotateY(90deg) translateZ(98px);
+        }
+
+        .chest-lid .left {
+            width: 148px;
+            height: 6px;
+            transform: translate(-50%, -50%) rotateY(-90deg) translateZ(98px);
+        }
+
+        /* Kapak Açılma Animasyonu (Kutunun uzun boyuna doğru yana kayarak açılır) */
+        .chest.open .chest-lid {
+            transform: translate3d(185px, 3px, 0px);
+        }
+
+        /* Kutunun açılmasıyla iplerin sağa/sola ve dışarıya kayarak kopma/açılma animasyonları */
+        /* --- Alt Gövde (Base) İpleri --- */
+        .chest.open .base-front-rope {
+            transform: translate(-50%, -50%) translate3d(-120px, 40px, 76px) rotateZ(-40deg);
+            opacity: 0;
+        }
+
+        .chest.open .base-back-rope {
+            transform: translate(-50%, -50%) translate3d(-120px, 40px, -76px) rotateZ(-40deg);
+            opacity: 0;
+        }
+
+        .chest.open .base-bottom-rope {
+            transform: translate(-50%, -50%) rotateX(-90deg) translate3d(-120px, 0px, 31px);
+            opacity: 0;
+        }
+
+        .chest.open .base-left-cross-rope {
+            transform: translate(-50%, -50%) rotateY(-90deg) translate3d(-45px, 40px, 160px) rotateZ(-30deg);
+            opacity: 0;
+        }
+
+        .chest.open .base-right-cross-rope {
+            transform: translate(-50%, -50%) rotateY(90deg) translate3d(45px, 40px, 160px) rotateZ(30deg);
+            opacity: 0;
+        }
+
+        .chest.open .base-bottom-cross-rope {
+            transform: translate(-50%, -50%) rotateX(-90deg) translate3d(0px, 45px, -30px);
+            opacity: 0;
+        }
+
+        /* --- Kapak (Lid) İpleri --- */
+        .chest.open .lid-top-rope {
+            transform: translate(-50%, -50%) rotateX(90deg) translate3d(150px, 0px, 4px);
+            opacity: 0;
+        }
+
+        .chest.open .lid-front-rope {
+            transform: translate(-50%, -50%) translate3d(150px, 20px, 75px) rotateZ(40deg);
+            opacity: 0;
+        }
+
+        .chest.open .lid-back-rope {
+            transform: translate(-50%, -50%) translate3d(150px, 20px, -75px) rotateZ(40deg);
+            opacity: 0;
+        }
+
+        .chest.open .lid-left-cross-rope {
+            transform: translate(-50%, -50%) rotateY(-90deg) translate3d(-45px, 20px, 150px) rotateZ(-30deg);
+            opacity: 0;
+        }
+
+        .chest.open .lid-right-cross-rope {
+            transform: translate(-50%, -50%) rotateY(90deg) translate3d(45px, 20px, 150px) rotateZ(30deg);
+            opacity: 0;
+        }
+
+        .chest.open .lid-top-cross-rope-left {
+            transform: translate(-50%, -50%) rotateX(90deg) translate3d(-90px, -45px, 4.1px) rotateZ(-35deg);
+            opacity: 0;
+        }
+
+        .chest.open .lid-top-cross-rope-right {
+            transform: translate(-50%, -50%) rotateX(90deg) translate3d(130px, -45px, 4.1px) rotateZ(35deg);
+            opacity: 0;
+        }
+
+        /* --- Mum Mührü (Wax Seal) --- */
+        .chest.open .wax-seal {
+            transform: translate(-50%, -50%) rotateX(90deg) translate3d(90px, -35px, 40px) rotateZ(60deg) rotateX(20deg);
+            opacity: 0;
+        }
+
+        /* Dağılan Kart Konteyneri */
+        .items-container {
+            position: absolute;
+            width: 100vw;
+            height: 100vh;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .item-wrapper {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transition: all 1.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            opacity: 0;
+            pointer-events: none;
+            transform: translate(-50%, -50%) scale(0.1);
+        }
+
+        /* Kartların Dış Kabuğu (Glassmorphism) */
+        .item-inner {
+            width: 90px;
+            height: 90px;
+            background: var(--modal-bg);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid var(--modal-border);
+            border-radius: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3), inset 0 0 15px rgba(255, 255, 255, 0.05);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.4s ease;
+            pointer-events: auto;
+            position: relative;
+            transform: rotate(var(--card-rotation, 0deg));
+        }
+
+        .item-inner:hover {
+            transform: rotate(var(--card-rotation, 0deg)) scale(1.15) translateY(-10px);
+            box-shadow: 0 15px 30px rgba(224, 169, 109, 0.2), inset 0 0 20px rgba(255, 255, 255, 0.1);
+            border-color: rgba(224, 169, 109, 0.4);
+            z-index: 20;
+        }
+
+        /* Three.js Modelleri İçin Konumlandırıcı */
+        .item-3d-placeholder {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        /* Kart Başlığı Tooltip (Wrapper'a bağlandı ki rotasyondan etkilenip yamulmasın) */
+        .item-wrapper::after {
+            content: attr(data-title);
+            position: absolute;
+            bottom: -35px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(10, 14, 23, 0.95);
+            color: #fff;
+            padding: 5px 12px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            white-space: nowrap;
+            opacity: 0;
+            transition: opacity 0.3s, transform 0.3s;
+            pointer-events: none;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            z-index: 30;
+        }
+
+        .item-wrapper:hover::after {
+            opacity: 1;
+            transform: translateX(-50%) translateY(5px);
+        }
+
+        /* Glassmorphism Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+            z-index: 100;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02));
+            border: 1px solid var(--modal-border);
+            border-radius: 24px;
+            padding: 40px;
+            width: 90%;
+            max-width: 440px;
+            text-align: center;
+            transform: translateY(60px) scale(0.9);
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6), inset 0 0 20px rgba(255, 255, 255, 0.03);
+            position: relative;
+        }
+
+        .modal-overlay.active .modal {
+            transform: translateY(0) scale(1);
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 50%;
+            width: 38px;
+            height: 38px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 200;
+            /* Butonun tıklanabilir olması için */
+        }
+
+        .modal-close:hover {
+            background: #ff4757;
+            border-color: #ff4757;
+            transform: rotate(90deg);
+        }
+
+        /* Modal 3B Obje Alanı */
+        .modal-img-placeholder {
+            width: 160px;
+            height: 160px;
+            margin: 0 auto 25px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.01));
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            position: relative;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4), inset 0 0 20px rgba(255, 255, 255, 0.05);
+            cursor: grab;
+        }
+
+        .modal-img-placeholder:active {
+            cursor: grabbing;
+        }
+
+        .modal-title {
+            font-size: 1.7rem;
+            margin-bottom: 15px;
+            color: #e0a96d;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+            font-weight: 600;
+        }
+
+        .modal-desc {
+            font-size: 1.02rem;
+            line-height: 1.6;
+            color: #d1d5db;
+            font-weight: 300;
+            text-align: left;
+            max-height: 260px;
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+
+        .modal-desc p {
+            margin-top: 0;
+            margin-bottom: 14px;
+        }
+
+        .modal-desc p:last-child {
+            margin-bottom: 0;
+        }
+
+        /* Webkit scrollbar stylings for elegant look */
+        .modal-desc::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .modal-desc::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 4px;
+        }
+
+        .modal-desc::-webkit-scrollbar-thumb {
+            background: rgba(224, 169, 109, 0.3);
+            border-radius: 4px;
+        }
+
+        .modal-desc::-webkit-scrollbar-thumb:hover {
+            background: rgba(224, 169, 109, 0.5);
+        }
+
+        .modal-subtitle {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: #f1d2a9;
+            margin-bottom: 15px;
+            font-weight: 600;
+            opacity: 0.85;
+            display: inline-block;
+            border-bottom: 1px solid rgba(224, 169, 109, 0.25);
+            padding-bottom: 4px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .modal-quote {
+            font-family: 'Georgia', serif;
+            font-style: italic;
+            font-size: 1.1rem;
+            color: #f1d2a9;
+            background: rgba(224, 169, 109, 0.06);
+            border-left: 3px solid #e0a96d;
+            padding: 10px 15px;
+            margin: 15px 0;
+            border-radius: 0 8px 8px 0;
+            text-align: left;
+            line-height: 1.5;
+        }
+
+        /* 3B Obje Etkileşim İpucu */
+        .drag-hint {
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.4);
+            margin-top: -15px;
+            margin-bottom: 20px;
+        }
+
+        /* Mobil Uyumluluk */
+        @media (max-width: 768px) {
+            .scene {
+                transform: rotateX(270deg) rotateY(90deg) rotateZ(50deg) scale(0.75);
+            }
+
+            .item-inner {
+                width: 70px;
+                height: 70px;
+            }
+
+            .modal {
+                padding: 30px 20px;
+            }
+
+            .modal-img-placeholder {
+                width: 130px;
+                height: 130px;
+            }
+        }
+
+        /* Saman İpi (Straw Rope) */
+        .rope {
+            position: absolute;
+            background: repeating-linear-gradient(45deg, #d8b86d, #d8b86d 2px, #bda160 2px, #bda160 4px);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+            pointer-events: none;
+            z-index: 10;
+            transition: transform 1.5s cubic-bezier(0.25, 1, 0.25, 1), opacity 1.2s ease;
+        }
+
+        /* Base ropes (positioned relative to chest-base center) */
+        .base-front-rope {
+            width: 3px;
+            height: 60px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) translate3d(50px, 0px, 76px);
+        }
+
+        .base-back-rope {
+            width: 3px;
+            height: 60px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) translate3d(50px, 0px, -76px);
+        }
+
+        .base-bottom-rope {
+            width: 3px;
+            height: 152px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotateX(-90deg) translate3d(50px, 0px, 31px);
+        }
+
+        /* Lid ropes (positioned relative to chest-lid center) */
+        .lid-top-rope {
+            width: 3px;
+            height: 148px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotateX(90deg) translate3d(50px, 0px, 4px);
+            /* 1px offset above lid top face which is at translateZ(3px) */
+        }
+
+        .lid-front-rope {
+            width: 3px;
+            height: 6px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) translate3d(50px, 0px, 75px);
+        }
+
+        .lid-back-rope {
+            width: 3px;
+            height: 6px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) translate3d(50px, 0px, -75px);
+        }
+
+        /* Saman İpi Çapraz Bağlar (runs left-to-right at Z = -45px) */
+        .base-left-cross-rope {
+            width: 3px;
+            height: 60px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotateY(-90deg) translate3d(-45px, 0px, 101px);
+        }
+
+        .base-right-cross-rope {
+            width: 3px;
+            height: 60px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotateY(90deg) translate3d(45px, 0px, 101px);
+        }
+
+        .base-bottom-cross-rope {
+            width: 202px;
+            height: 3px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotateX(-90deg) translate3d(0px, 45px, 31.1px);
+        }
+
+        /* Lid Cross Ropes (positioned relative to chest-lid center) */
+        .lid-top-cross-rope-left {
+            width: 148px;
+            height: 3px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotateX(90deg) translate3d(-24px, -45px, 4.1px);
+        }
+
+        .lid-top-cross-rope-right {
+            width: 48px;
+            height: 3px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotateX(90deg) translate3d(74px, -45px, 4.1px);
+        }
+
+        .lid-left-cross-rope {
+            width: 3px;
+            height: 6px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotateY(-90deg) translate3d(-45px, 0px, 99px);
+        }
+
+        .lid-right-cross-rope {
+            width: 3px;
+            height: 6px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotateY(90deg) translate3d(45px, 0px, 99px);
+        }
+
+        /* Mum Mührü (Red Wax Seal) - sits exactly on the intersection of the two ropes */
+        .wax-seal {
+            position: absolute;
+            width: 32px;
+            height: 32px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotateX(90deg) translate3d(50px, -45px, 5px);
+            background: radial-gradient(circle at 35% 35%, #e62222, #990000 65%, #550000);
+            border-radius: 48% 52% 50% 50% / 52% 48% 52% 48%;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5), inset 0 -2px 5px rgba(0, 0, 0, 0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            pointer-events: none;
+            z-index: 12;
+            transition: transform 1.5s cubic-bezier(0.25, 1, 0.25, 1), opacity 1.2s ease;
+        }
+
+        .wax-inner {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 1px solid rgba(0, 0, 0, 0.25);
+            background: radial-gradient(circle, #b81414, #800000);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.4);
+        }
+
+        .wax-inner::after {
+            content: "★";
+            color: rgba(255, 255, 255, 0.45);
+            font-size: 10px;
+            text-shadow: 0 -1px 1px rgba(0, 0, 0, 0.6);
+            font-family: serif;
+        }
+
+        /* Deri Kayış (Leather Strap) */
+        .leather-strap {
+            position: absolute;
+            width: 18px;
+            height: 90px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotateX(90deg) translate3d(-50px, 0px, 4.2px);
+            /* Left side of the lid, sitting flat */
+            background: linear-gradient(to right, #6b3720, #4d2310);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+            clip-path: polygon(50% 0%, 100% 10px, 100% 80px, 50% 90px, 0% 80px, 0% 10px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            pointer-events: none;
+            z-index: 12;
+        }
+
+        .rivet {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: radial-gradient(circle at 35% 35%, #ffd700, #cca11b 60%, #553b00);
+            border-radius: 50%;
+            box-shadow: 0 1px 1px rgba(0, 0, 0, 0.4), inset 0 0.5px 0.5px rgba(255, 255, 255, 0.4);
+        }
+
+        .rivet.top-rivet {
+            top: 12px;
+        }
+
+        .rivet.bottom-rivet {
+            bottom: 12px;
+        }
+
+        .strap-text {
+            font-family: Georgia, serif;
+            font-size: 6.5px;
+            font-weight: bold;
+            color: #240f05;
+            /* dark pressed leather color */
+            text-shadow: 0 -0.5px 0.5px rgba(255, 255, 255, 0.1), 0 0.5px 0.5px rgba(0, 0, 0, 0.7);
+            letter-spacing: 1px;
+            white-space: nowrap;
+            transform: rotate(-90deg);
+            /* align vertically along strap */
+        }
+
+        /* Yeşil Yaprak Detayı (Green Leaf) */
+        .green-leaf {
+            position: absolute;
+            width: 30px;
+            height: 36px;
+            top: 50%;
+            left: 50%;
+            /* En üst orta noktası (kapağın açıldığı sağ kenar ortası): X = 80px, Z = 0px. */
+            transform: translate(-50%, -50%) rotateX(90deg) translate3d(80px, 0px, 4.3px) rotate(30deg);
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 120'><path d='M50,110 C38,110 32,95 32,85 C18,85 12,70 20,55 C12,50 8,35 22,22 C32,10 48,15 50,28 C52,15 68,10 78,22 C92,35 88,50 80,55 C88,70 82,85 68,85 C68,95 62,110 50,110 Z' fill='%231b4d3e' stroke='%230d3126' stroke-width='3.5'/></svg>");
+            background-size: contain;
+            background-repeat: no-repeat;
+            filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            pointer-events: none;
+            z-index: 12;
+        }
+
+        .leaf-rivet {
+            width: 7px;
+            height: 7px;
+            background: radial-gradient(circle at 35% 35%, #ffd700, #cca11b 60%, #553b00);
+            border-radius: 50%;
+            box-shadow: 0 1px 1px rgba(0, 0, 0, 0.4), inset 0 0.5px 0.5px rgba(255, 255, 255, 0.4);
+            transform: translateY(-2px);
+            /* Ortaya hizalamak için hafif yukarı kaydırma */
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="stars-container" id="stars-container"></div>
+
+    <div class="instruction" id="instruction-text">Zaman Kapsülünü Açmak İçin Tıkla</div>
+
+    <!-- WebGL Render Canvas -->
+    <canvas id="three-canvas"></canvas>
+
+    <!-- 3D CSS Hediye Kutusu -->
+    <div class="scene" id="chest-scene">
+        <div class="chest" id="chest">
+            <div class="chest-base">
+                <div class="chest-face back"></div>
+                <div class="chest-face right"></div>
+                <div class="chest-face left"></div>
+                <div class="chest-face bottom"></div>
+                <div class="chest-face front"></div>
+                <!-- Saman İpi (Kutu Alt Gövde Boyuna Parçalar) -->
+                <div class="rope base-front-rope"></div>
+                <div class="rope base-back-rope"></div>
+                <div class="rope base-bottom-rope"></div>
+                <!-- Saman İpi (Kutu Alt Gövde Enine Parçalar) -->
+                <div class="rope base-left-cross-rope"></div>
+                <div class="rope base-right-cross-rope"></div>
+                <div class="rope base-bottom-cross-rope"></div>
+            </div>
+            <div class="chest-lid">
+                <div class="chest-face top"></div>
+                <div class="chest-face right"></div>
+                <div class="chest-face left"></div>
+                <div class="chest-face front"></div>
+                <div class="chest-face back"></div>
+                <!-- Saman İpi (Kapak Boyuna Parçalar) -->
+                <div class="rope lid-top-rope"></div>
+                <div class="rope lid-front-rope"></div>
+                <div class="rope lid-back-rope"></div>
+                <!-- Saman İpi (Kapak Enine Parçalar) -->
+                <div class="rope lid-top-cross-rope-left"></div>
+                <div class="rope lid-top-cross-rope-right"></div>
+                <div class="rope lid-left-cross-rope"></div>
+                <div class="rope lid-right-cross-rope"></div>
+                <!-- Mum Mührü (Kırmızı) - Tam İplerin Kesişiminde -->
+                <div class="wax-seal">
+                    <div class="wax-inner"></div>
+                </div>
+                <!-- Deri Kayış (Kulp - Alt/Sol Kısım) -->
+                <div class="leather-strap">
+                    <div class="rivet top-rivet"></div>
+                    <div class="strap-text">WE'VE COME TOO FAR</div>
+                    <div class="rivet bottom-rivet"></div>
+                </div>
+                <!-- Yeşil Deri/Keçe Yaprak Detayı (Üst/Sağ Kısım) -->
+                <div class="green-leaf">
+                    <div class="leaf-rivet"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dağılan Elemanlar -->
+    <div class="items-container" id="items-container"></div>
+
+    <!-- Detay Modalı -->
+    <div class="modal-overlay" id="modal">
+        <div class="modal">
+            <button class="modal-close" id="modal-close">&#10005;</button>
+            <div class="modal-img-placeholder" id="modal-icon">
+                <div class="item-3d-placeholder" id="modal-3d-placeholder"></div>
+            </div>
+            <div class="drag-hint">Döndürmek için sürükleyin</div>
+            <h2 class="modal-title" id="modal-title">Başlık</h2>
+            <p class="modal-desc" id="modal-desc">Açıklama</p>
+        </div>
+    </div>
+
+    <script>
+        // Yıldızları Dinamik Oluşturma
+        function initStars() {
+            const container = document.getElementById('stars-container');
+            if (!container) return;
+            const starCount = window.innerWidth < 768 ? 80 : 150;
+            for (let i = 0; i < starCount; i++) {
+                const star = document.createElement('div');
+                star.className = 'space-star';
+                star.style.left = `${Math.random() * 100}%`;
+                star.style.top = `${Math.random() * 100}%`;
+
+                const size = Math.random() * 1.8 + 0.6; // 0.6px to 2.4px
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+
+                const delay = Math.random() * 5;
+                const duration = Math.random() * 4 + 2;
+                star.style.animationDelay = `${delay}s`;
+                star.style.animationDuration = `${duration}s`;
+
+                const rand = Math.random();
+                if (rand > 0.88) {
+                    star.style.background = '#e0a96d'; // Altın yaldız rengi
+                    star.style.boxShadow = '0 0 4px rgba(224, 169, 109, 0.8)';
+                } else if (rand > 0.78) {
+                    star.style.background = '#88ccff'; // Mavi yıldız
+                    star.style.boxShadow = '0 0 4px rgba(136, 204, 255, 0.8)';
+                } else {
+                    star.style.background = '#ffffff';
+                    if (rand < 0.1) {
+                        star.style.boxShadow = '0 0 3px rgba(255, 255, 255, 0.8)';
+                    }
+                }
+                container.appendChild(star);
+            }
+        }
+        initStars();
+
+        // Objelerin Veri Yapısı
+        const giftItems = [
+            {
+                id: 1,
+                title: "ŞİŞE",
+                desc: `<div class="modal-subtitle">Zaman Kapsülü</div>
+<p>Bunu şimdi açamazsın.</p>
+<p>Bu şişe mezuniyet gününden 5 Ağustos'a uzanan bir köprü. Geçmişten gelen, geleceğe ulaşan bir mesaj.</p>
+<p>İçindeki not çok gizli. Doğum günün geldiğinde açarsın. O güne kadar bu şişe sadece bekler — tıpkı bazı şeylerin tam vaktinde söylenmesi gerektiği gibi.</p>`
+            },
+            {
+                id: 2,
+                title: "FOTOĞRAF",
+                desc: `<div class="modal-subtitle">Geçmiş</div>
+<p>Bu, seninle çektiğim ilk fotoğraf.</p>
+<p>Geçmişi temsil etmek için buraya koydum — çünkü her şeyin başladığı an buydu. Fotoğrafın arkasını çevir:</p>
+<blockquote class="modal-quote">"Right here, where our clock started ticking."</blockquote>
+<p>Saat mezuniyet günüyle başlamıyor aslında. O gün, o fotoğrafın çekildiği an başlamış. Zaman bizim için o noktada akmaya başladı.</p>`
+            },
+            {
+                id: 3,
+                title: "HARİTA",
+                desc: `<div class="modal-subtitle">Gelecek</div>
+<p>Sana aldığım ilk hediyeyi hatırlıyor musun? Lego pasaportu.</p>
+<p>O zaman da geleceği düşünüyordum — ama o zamanlar daha belirsizdi. Bu harita o belirsizliğin somutlaşmış hali.</p>
+<p>Üzerinde işaretli yerler var. Henüz gitmediğimiz. Henüz yaşamadığımız. Henüz yazılmamış hikâyeler.</p>
+<p>O pasaport geçmişti. Bu harita gelecek. Ve işaretlediğimiz her koordinat aslında bir söz — birlikte kalmak için birbirimize verdiğimiz, sessiz ama kalıcı bir söz.</p>
+<p>Bir yeri dikkatinizi çekiyor mu? Diğerlerinden biraz farklı görünüyor. Cevabı şişenin içinde.</p>`
+            },
+            {
+                id: 4,
+                title: "GAZETE KÜPÜRLERİ",
+                desc: `<div class="modal-subtitle">23 Haziran 1977</div>
+<p>Mezuniyet tarihin 22 Haziran 2026. Ama bu gazete çok daha öncesine ait — 23 Haziran 1977.</p>
+<p>O tarihte başka insanlar vardı. Başka hayatlar, başka anlamlar, başka bir dünya.</p>
+<p>Ve mezuniyetinden bir gün sonra — 23 Haziran'da — biz çok farklı yerlerde olacağız. Bu gazete o günü hatırlatmak için burada. Bazı tarihler farklı insanlar için farklı şeyler taşır. Senin için bu tarih artık o gazeteyle de konuşuyor.</p>`
+            },
+            {
+                id: 5,
+                title: "DİĞER NOT",
+                desc: `<div class="modal-subtitle">Emirin Zihninden</div>
+<p>Bu hediyenin sonuna sakladım.</p>
+<p>Kutudaki her nesne bir şey anlatıyordu. Bu not ise anlatmıyor — sadece hissediyor. İçinde yazdıklarım benim zihnimin ve kalbimin en derin köşelerinden geliyor. Tasarlanmamış. Düzenlenmemiş. Sadece gerçek.</p>
+<p>Onu oku. Sonra bir kenara koy. Sonra tekrar oku.</p>`
+            },
+            {
+                id: 7,
+                title: "TÜY",
+                desc: `<div class="modal-subtitle">Yücel İçin</div>
+<p>Bu tüyün bir hikâyesi var.</p>
+<p>Yücel Arda Demircinin evine bir karga getirdi bunu. Tesadüf mü? Belki. Ama ben tesadüf saymıyorum artık.</p>
+<p>Bu tüy bir sözdür. Evlendiğimiz gün Yücel şahidimiz olacak. Ve bu tüy o sözün simgesi olarak kutuna girdi — çünkü bu hediyenin içinde olması gerekiyordu. Geçmişten gelen, geleceğe taşınan her şey gibi.</p>`
+            },
+            {
+                id: 8,
+                title: "SAAT",
+                desc: `<div class="modal-subtitle">Şimdi</div>
+<p>Mezuniyet bir eşik.</p>
+<p>Bir şeyler kapanıyor — öğrenciliğin, o tanıdık rutinin, bildik her şeyin. Ve aynı anda yeni bir şey başlıyor. Yeni şehirler, yeni sorumluluklar, yeni bir hayat.</p>
+<p>Kutunun dışında "WE'VE COME TOO FAR" yazıyordu. Saatin üzerindeki notta devamı var:</p>
+<blockquote class="modal-quote">"...to let time tear us apart."</blockquote>
+<p>Şimdi cümle tamamlandı.</p>
+<p>Geçen zaman bizi ayıran şey değil. Birlikte yaşadığımız şeyleri artıran şey.</p>`
+            },
+            {
+                id: 9,
+                title: "AMERİKA KARTI",
+                desc: `<div class="modal-subtitle">Mesafe</div>
+<p>Bir zamanlar Amerika konuşuluyordu. O mesafeye karşı nasıl cesaret edeceğimizi bilmiyorduk — ya da bilmek isteyip istemediğimizi.</p>
+<p>Bu kart o anı hatırlatmak için burada. Çünkü şimdi saatlik bir uzaklık söz konusu olsa bile — bunun bizi ayıramayacağını ikimiz de biliyoruz. O korku geçti. Geride ne kaldı? Sadece biz.</p>`
+            },
+            {
+                id: 10,
+                title: "İKİZLER KARTI",
+                desc: `<div class="modal-subtitle">Benim Dünyamdan Bir Parça</div>
+<p>Bu kutudaki her şeyin bir düzeni var ama aynı zamanda hiçbir şeyin tam bir düzeni yok.</p>
+<p>Bu benim. Dengesiz, katmanlı, biraz karmaşık.</p>
+<p>İkizler kartı o karmaşanın simgesi. Hediyenin içindeki biraz "Emir" hissini koruyan şey. Seni içine çeken o dünyadan küçük bir parça.</p>`
+            }
+        ];
+
+        // DOM Referansları
+        const chestScene = document.getElementById('chest-scene');
+        const chest = document.getElementById('chest');
+        const itemsContainer = document.getElementById('items-container');
+        const modal = document.getElementById('modal');
+        const modalClose = document.getElementById('modal-close');
+        const modalTitle = document.getElementById('modal-title');
+        const modalDesc = document.getElementById('modal-desc');
+        const instruction = document.getElementById('instruction-text');
+
+        let isChestOpen = false;
+
+        // Three.js Altyapısı (Tek Canvas - Çoklu Görünüm Tekniği)
+        const canvas = document.getElementById('three-canvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.setSize(window.innerWidth, window.innerHeight);
+
+        const views = []; // Render edilecek 3B pencereler
+
+        // Pencere Boyutu Değişimi
+        window.addEventListener('resize', () => {
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // 3B Obje Oluşturma Fonksiyonu (Procedural Meshes)
+        function create3DObject(itemId) {
+            const group = new THREE.Group();
+
+            // Malzemeler (Materials)
+            const glassMat = new THREE.MeshPhysicalMaterial({
+                color: 0x88ffcc,
+                transparent: true,
+                opacity: 0.5,
+                roughness: 0.1,
+                metalness: 0.1,
+                transmission: 0.8,
+                ior: 1.5
+            });
+
+            const goldMat = new THREE.MeshStandardMaterial({
+                color: 0xffd700, // Saf Altın Sarısı
+                metalness: 0.3,
+                roughness: 0.12
+            });
+
+            const paperMat = new THREE.MeshStandardMaterial({
+                color: 0xf5f5dc,
+                roughness: 0.9
+            });
+
+            const darkMat = new THREE.MeshStandardMaterial({
+                color: 0x222222,
+                roughness: 0.6
+            });
+
+            switch (itemId) {
+                case 1: { // Şişe (Message in a bottle - Konturlu Cam ve Mantar Tıpa)
+                    // Şişe Camı Profili (LatheGeometry)
+                    const points = [];
+                    points.push(new THREE.Vector2(0, -0.5));
+                    points.push(new THREE.Vector2(0.20, -0.5));
+                    points.push(new THREE.Vector2(0.20, -0.35));
+                    points.push(new THREE.Vector2(0.14, -0.15)); // Kıvrımlı bel kısmı
+                    points.push(new THREE.Vector2(0.18, 0.1));   // Üst dolgun kısım
+                    points.push(new THREE.Vector2(0.15, 0.35));  // Omuz
+                    points.push(new THREE.Vector2(0.08, 0.55));  // Daralan boyun
+                    points.push(new THREE.Vector2(0.07, 0.73));  // Halka
+                    points.push(new THREE.Vector2(0.09, 0.75));  // Şişe ağzı
+
+                    const bottleGeo = new THREE.LatheGeometry(points, 24);
+                    const bottle = new THREE.Mesh(bottleGeo, glassMat);
+                    group.add(bottle);
+
+                    // Mantar Tıpa
+                    const corkGeo = new THREE.CylinderGeometry(0.08, 0.07, 0.15, 12);
+                    const corkMat = new THREE.MeshStandardMaterial({
+                        color: 0x9b7653, // Mantar rengi / bej-kahve
+                        roughness: 0.9
+                    });
+                    const cork = new THREE.Mesh(corkGeo, corkMat);
+                    cork.position.y = 0.76;
+                    group.add(cork);
+
+                    // İçindeki Rulo Not (Kolanın içinden sıvı kalktığı için daha belirgin ve büyük)
+                    const innerNoteGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.6, 12);
+                    const innerNote = new THREE.Mesh(innerNoteGeo, paperMat);
+                    innerNote.position.set(0, -0.15, 0);
+                    innerNote.rotation.z = 0.25;
+                    innerNote.rotation.x = 0.15;
+                    group.add(innerNote);
+                    break;
+                }
+
+                case 2: { // Polaroid Fotoğraf
+                    // Beyaz Polaroid Kart Gövdesi (Geniş alt şeritli dikey yapı)
+                    const cardGeo = new THREE.BoxGeometry(0.9, 1.1, 0.03);
+                    const cardMat = new THREE.MeshStandardMaterial({ color: 0xf5f5f0, roughness: 0.8 });
+                    const cardMesh = new THREE.Mesh(cardGeo, cardMat);
+                    group.add(cardMesh);
+
+                    // Polaroid İçindeki Resim Yuvası Koyu Arka Planı
+                    const innerBgGeo = new THREE.PlaneGeometry(0.78, 0.78);
+                    const innerBgMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+                    const innerBg = new THREE.Mesh(innerBgGeo, innerBgMat);
+                    innerBg.position.set(0, 0.1, 0.016); // Yukarı kaydırılarak alt şerit boş bırakıldı
+                    group.add(innerBg);
+
+                    // Yerel klasörden resmi yükle
+                    const tLoader = new THREE.TextureLoader();
+                    // 'image3.png' dosyasını HTML ile aynı klasöre koymanız yeterlidir.
+                    const photoTex = tLoader.load('image3.png');
+
+                    const photoGeo = new THREE.PlaneGeometry(0.76, 0.76);
+                    const photoMat = new THREE.MeshBasicMaterial({ map: photoTex });
+                    const photoMesh = new THREE.Mesh(photoGeo, photoMat);
+                    photoMesh.position.set(0, 0.1, 0.017);
+                    group.add(photoMesh);
+                    break;
+                }
+
+                case 3: { // Dünya Haritası (Antik Kıvrık Papirüs Harita)
+                    // İki yana doğru kıvrılmış parşömen geometrisi oluşturma
+                    const mapGeo = new THREE.PlaneGeometry(1.4, 0.9, 16, 2);
+                    const pos = mapGeo.attributes.position;
+                    for (let i = 0; i < pos.count; i++) {
+                        const x = pos.getX(i);
+                        // Kenarları hafifçe öne doğru kıvıran matematiksel formül (Z-ekseni bükme)
+                        const z = 0.12 * Math.pow(Math.abs(x) / 0.7, 2);
+                        pos.setZ(i, z);
+                    }
+                    mapGeo.computeVertexNormals();
+
+                    // Antik Harita Çizen Tuval (Procedural Canvas Texture)
+                    const mapCanvas = document.createElement('canvas');
+                    mapCanvas.width = 512;
+                    mapCanvas.height = 320;
+                    const mCtx = mapCanvas.getContext('2d');
+
+                    // 1. Eskitilmiş Sararmış Kağıt Arka Planı
+                    mCtx.fillStyle = '#dfc495';
+                    mCtx.fillRect(0, 0, 512, 320);
+
+                    // Çay/Zaman lekesi efektleri
+                    for (let i = 0; i < 35; i++) {
+                        const rx = Math.random() * 512;
+                        const ry = Math.random() * 320;
+                        const rr = Math.random() * 70 + 20;
+                        const grad = mCtx.createRadialGradient(rx, ry, 0, rx, ry, rr);
+                        grad.addColorStop(0, 'rgba(139, 90, 43, 0.18)');
+                        grad.addColorStop(1, 'rgba(139, 90, 43, 0)');
+                        mCtx.fillStyle = grad;
+                        mCtx.beginPath();
+                        mCtx.arc(rx, ry, rr, 0, Math.PI * 2);
+                        mCtx.fill();
+                    }
+
+                    // 2. Kenarlardaki Yanık Efektleri (Burnt Edges)
+                    const borderGrad = mCtx.createRadialGradient(256, 160, 200, 256, 160, 300);
+                    borderGrad.addColorStop(0, 'rgba(0,0,0,0)');
+                    borderGrad.addColorStop(0.75, 'rgba(92, 58, 33, 0.65)'); // Koyu kahve yanık
+                    borderGrad.addColorStop(1, 'rgba(0, 0, 0, 0.95)');    // Siyah kömürleşme
+                    mCtx.fillStyle = borderGrad;
+                    mCtx.fillRect(0, 0, 512, 320);
+
+                    // Kenarlara ekstra ince siyah yanmış çizgiler
+                    mCtx.strokeStyle = 'rgba(0, 0, 0, 0.75)';
+                    mCtx.lineWidth = 6;
+                    mCtx.strokeRect(3, 3, 506, 314);
+
+                    // 3. Antik Dünya Haritası Çizimleri (Sepia kahve mürekkep)
+                    mCtx.strokeStyle = 'rgba(70, 40, 20, 0.6)';
+                    mCtx.lineWidth = 2.2;
+
+                    // İki Yarım Küre (Double Hemisphere Map)
+                    mCtx.beginPath();
+                    mCtx.arc(160, 160, 95, 0, Math.PI * 2);
+                    mCtx.arc(352, 160, 95, 0, Math.PI * 2);
+                    mCtx.stroke();
+
+                    // Grid / Koordinat çizgileri
+                    mCtx.lineWidth = 1;
+                    mCtx.beginPath();
+                    for (let y = 100; y <= 220; y += 30) {
+                        mCtx.moveTo(70, y); mCtx.lineTo(250, y);
+                        mCtx.moveTo(262, y); mCtx.lineTo(442, y);
+                    }
+                    // Boylam eğrileri
+                    mCtx.moveTo(160, 65); mCtx.quadraticCurveTo(125, 160, 160, 255);
+                    mCtx.moveTo(160, 65); mCtx.quadraticCurveTo(195, 160, 160, 255);
+                    mCtx.moveTo(352, 65); mCtx.quadraticCurveTo(317, 160, 352, 255);
+                    mCtx.moveTo(352, 65); mCtx.quadraticCurveTo(387, 160, 352, 255);
+                    mCtx.stroke();
+
+                    // Rüzgar Gülü (Compass Rose)
+                    mCtx.lineWidth = 1.5;
+                    mCtx.beginPath();
+                    mCtx.moveTo(256, 135); mCtx.lineTo(256, 185);
+                    mCtx.moveTo(231, 160); mCtx.lineTo(281, 160);
+                    mCtx.stroke();
+
+                    // Kıtaların soyut silüetleri
+                    mCtx.fillStyle = 'rgba(70, 40, 20, 0.2)';
+
+                    // Sol Yarım Küre (Amerika / Yeni Dünya kıtaları)
+                    mCtx.beginPath();
+                    mCtx.moveTo(95, 110);
+                    mCtx.bezierCurveTo(110, 100, 135, 130, 115, 160);
+                    mCtx.bezierCurveTo(90, 180, 120, 210, 140, 185);
+                    mCtx.bezierCurveTo(165, 155, 155, 120, 125, 95);
+                    mCtx.closePath();
+                    mCtx.fill();
+                    mCtx.stroke();
+
+                    // Sağ Yarım Küre (Avrasya / Afrika eski dünya kıtaları)
+                    mCtx.beginPath();
+                    mCtx.moveTo(310, 120);
+                    mCtx.bezierCurveTo(345, 100, 370, 135, 395, 125);
+                    mCtx.bezierCurveTo(415, 145, 395, 195, 365, 205);
+                    mCtx.bezierCurveTo(330, 210, 320, 165, 325, 145);
+                    mCtx.closePath();
+                    mCtx.fill();
+                    mCtx.stroke();
+
+                    // Tuvalden doku (Texture) üretme ve materyal oluşturma
+                    const mapTex = new THREE.CanvasTexture(mapCanvas);
+                    const mapMat = new THREE.MeshStandardMaterial({
+                        map: mapTex,
+                        side: THREE.DoubleSide,
+                        roughness: 0.95
+                    });
+
+                    const mapMesh = new THREE.Mesh(mapGeo, mapMat);
+                    // Duruşu daha doğal göstermek için hafif eğelim
+                    mapMesh.rotation.x = 0.15;
+                    mapMesh.rotation.y = 0.1;
+                    group.add(mapMesh);
+                    break;
+                }
+
+                case 4: { // Gazete Küpürleri (Dağınık Kesik Kağıt Parçaları)
+                    // Gazete dokusu çizen canvas (Daha yüksek çözünürlük)
+                    const npCanvas = document.createElement('canvas');
+                    npCanvas.width = 256;
+                    npCanvas.height = 256;
+                    const npCtx = npCanvas.getContext('2d');
+
+                    // Eskitilmiş sarı kağıt rengi
+                    npCtx.fillStyle = '#eae2cf';
+                    npCtx.fillRect(0, 0, 256, 256);
+
+                    // Eskitme leke dokuları
+                    for (let i = 0; i < 15; i++) {
+                        const rx = Math.random() * 256;
+                        const ry = Math.random() * 256;
+                        const rr = Math.random() * 35 + 10;
+                        const grad = npCtx.createRadialGradient(rx, ry, 0, rx, ry, rr);
+                        grad.addColorStop(0, 'rgba(139, 90, 43, 0.16)');
+                        grad.addColorStop(1, 'rgba(139, 90, 43, 0)');
+                        npCtx.fillStyle = grad;
+                        npCtx.beginPath();
+                        npCtx.arc(rx, ry, rr, 0, Math.PI * 2);
+                        npCtx.fill();
+                    }
+
+                    // Gazete sütunları ve metin satırları çizimi
+                    npCtx.fillStyle = '#2d2d2d';
+                    // Büyük başlık
+                    npCtx.fillRect(15, 15, 110, 8);
+                    npCtx.fillRect(15, 27, 70, 4);
+                    // 1. Sütun yazıları
+                    for (let y = 42; y < 240; y += 7) {
+                        npCtx.fillRect(15, y, 105, 2);
+                    }
+                    // 2. Sütun başlığı ve yazıları
+                    npCtx.fillRect(135, 15, 85, 6);
+                    for (let y = 28; y < 240; y += 7) {
+                        npCtx.fillRect(135, y, 105, 2);
+                    }
+
+                    const npTex = new THREE.CanvasTexture(npCanvas);
+                    const npMat = new THREE.MeshStandardMaterial({
+                        map: npTex,
+                        side: THREE.DoubleSide,
+                        roughness: 0.95
+                    });
+
+                    // 5 adet farklı boyutlarda kesilmiş gazete kupürü
+                    const clippingSizes = [
+                        { w: 0.85, h: 0.85 },
+                        { w: 0.65, h: 0.95 },
+                        { w: 0.75, h: 0.70 },
+                        { w: 0.90, h: 0.55 },
+                        { w: 0.50, h: 0.75 }
+                    ];
+
+                    clippingSizes.forEach((size, index) => {
+                        const clipGeo = new THREE.PlaneGeometry(size.w, size.h);
+                        const clipMesh = new THREE.Mesh(clipGeo, npMat);
+
+                        // Üst üste dağınık durmaları için konumlandırma
+                        const xOffset = (Math.random() - 0.5) * 0.28;
+                        const yOffset = (Math.random() - 0.5) * 0.28;
+                        // Çakışmayı engellemek için Z değerleri basamaklı artar (Z-fighting engeli)
+                        const zOffset = index * 0.02 - 0.04;
+
+                        clipMesh.position.set(xOffset, yOffset, zOffset);
+                        // Hafif dönüklükler ekleme
+                        clipMesh.rotation.z = (Math.random() - 0.5) * 0.6;
+                        clipMesh.rotation.x = (Math.random() - 0.5) * 0.15;
+                        clipMesh.rotation.y = (Math.random() - 0.5) * 0.15;
+
+                        group.add(clipMesh);
+                    });
+                    break;
+                }
+
+                case 5: // Not (Note 1)
+                case 6: { // Not (Note 2)
+                    // Buruşmuş Papirüs Geometrisi (PlaneGeometry ve Z bükme/gürültü)
+                    const noteGeo = new THREE.PlaneGeometry(0.85, 1.1, 16, 16);
+                    const pos = noteGeo.attributes.position;
+                    for (let i = 0; i < pos.count; i++) {
+                        const x = pos.getX(i);
+                        const y = pos.getY(i);
+                        // Hafif bükülme ve dalgalanma efekti
+                        const wave = Math.sin(x * 4) * Math.cos(y * 4) * 0.04;
+                        // Kenarlara doğru kıvrılma (Z-ekseni bükme)
+                        const bend = 0.08 * Math.pow(Math.abs(x) / 0.425, 2) + 0.08 * Math.pow(Math.abs(y) / 0.55, 2);
+                        const noise = (Math.random() - 0.5) * 0.015;
+                        pos.setZ(i, wave - bend + noise);
+                    }
+                    noteGeo.computeVertexNormals();
+
+                    // Eskitme kağıt dokusu üreten canvas
+                    const noteCanvas = document.createElement('canvas');
+                    noteCanvas.width = 256;
+                    noteCanvas.height = 320;
+                    const nCtx = noteCanvas.getContext('2d');
+
+                    // Sararmış/Eskimiş kağıt zemin
+                    nCtx.fillStyle = itemId === 5 ? '#ecd6ad' : '#dfc495';
+                    nCtx.fillRect(0, 0, 256, 320);
+
+                    // Lekeler (Tea/coffee stains)
+                    for (let i = 0; i < 20; i++) {
+                        const rx = Math.random() * 256;
+                        const ry = Math.random() * 320;
+                        const rr = Math.random() * 45 + 15;
+                        const grad = nCtx.createRadialGradient(rx, ry, 0, rx, ry, rr);
+                        grad.addColorStop(0, 'rgba(100, 65, 30, 0.22)');
+                        grad.addColorStop(1, 'rgba(100, 65, 30, 0)');
+                        nCtx.fillStyle = grad;
+                        nCtx.beginPath();
+                        nCtx.arc(rx, ry, rr, 0, Math.PI * 2);
+                        nCtx.fill();
+                    }
+
+                    // Kenar yanıkları (Burnt edges)
+                    const borderGrad = nCtx.createRadialGradient(128, 160, 100, 128, 160, 180);
+                    borderGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+                    borderGrad.addColorStop(0.75, 'rgba(92, 58, 33, 0.7)'); // Kahve yanık
+                    borderGrad.addColorStop(1, 'rgba(0, 0, 0, 0.96)');    // Siyah kömürleşme
+                    nCtx.fillStyle = borderGrad;
+                    nCtx.fillRect(0, 0, 256, 320);
+
+                    // Ekstra kenar eskitme çizgisi
+                    nCtx.strokeStyle = 'rgba(0, 0, 0, 0.75)';
+                    nCtx.lineWidth = 4;
+                    nCtx.strokeRect(3, 3, 250, 314);
+
+                    // El yazısı (Handwritten scribbles)
+                    nCtx.strokeStyle = itemId === 5 ? 'rgba(25, 35, 140, 0.75)' : 'rgba(170, 25, 25, 0.75)'; // Mavi veya kırmızı mürekkep
+                    nCtx.lineWidth = 1.8;
+                    nCtx.beginPath();
+
+                    const lineSpacing = 20;
+                    const startY = 45;
+                    const endY = 280;
+
+                    for (let y = startY; y < endY; y += lineSpacing) {
+                        const startX = 30 + Math.random() * 12;
+                        const endX = 225 - Math.random() * 12;
+                        nCtx.moveTo(startX, y);
+
+                        let currentX = startX;
+                        while (currentX < endX) {
+                            const segmentLength = 4 + Math.random() * 6;
+                            const nextX = Math.min(currentX + segmentLength, endX);
+                            // El yazısı taklidi için sinüsoidal dalga
+                            const waveY = y + Math.sin(currentX * 1.6) * 1.8 + (Math.random() - 0.5) * 1.2;
+                            nCtx.lineTo(nextX, waveY);
+                            currentX = nextX;
+                        }
+                    }
+                    nCtx.stroke();
+
+                    // Kılavuz çizgisi
+                    nCtx.strokeStyle = 'rgba(100, 70, 40, 0.3)';
+                    nCtx.lineWidth = 1;
+                    nCtx.beginPath();
+                    nCtx.moveTo(40, 25);
+                    nCtx.lineTo(40, 295);
+                    nCtx.stroke();
+
+                    const noteTex = new THREE.CanvasTexture(noteCanvas);
+                    const notePaperMat = new THREE.MeshStandardMaterial({
+                        map: noteTex,
+                        side: THREE.DoubleSide,
+                        roughness: 0.95
+                    });
+
+                    const noteMesh = new THREE.Mesh(noteGeo, notePaperMat);
+                    // Duruşu daha doğal göstermek için hafif eğelim
+                    noteMesh.rotation.x = 0.15;
+                    noteMesh.rotation.y = 0.1;
+                    noteMesh.rotation.z = (itemId === 5 ? 0.08 : -0.08); // Farklı yönlere eğilim
+                    group.add(noteMesh);
+                    break;
+                }
+
+                case 7: { // Bir karga tüyü (Feather)
+                    // Create vane shape (asymmetric crow feather profile)
+                    const shape = new THREE.Shape();
+                    shape.moveTo(0, 0);
+                    // Sol taraf (dar, dış kenar)
+                    shape.bezierCurveTo(-0.06, 0.15, -0.10, 0.45, -0.09, 0.75);
+                    shape.bezierCurveTo(-0.07, 0.95, -0.02, 1.05, 0, 1.15); // Uç
+                    // Sağ taraf (geniş, iç kenar)
+                    shape.bezierCurveTo(0.04, 1.05, 0.14, 0.95, 0.18, 0.70);
+                    shape.bezierCurveTo(0.20, 0.40, 0.15, 0.15, 0, 0);
+
+                    // Tüy dokusu üreten canvas (Yanardöner metalik karga tüyü)
+                    const featherCanvas = document.createElement('canvas');
+                    featherCanvas.width = 256;
+                    featherCanvas.height = 512;
+                    const fCtx = featherCanvas.getContext('2d');
+
+                    // Koyu siyah/gri taban
+                    fCtx.fillStyle = '#0a0c0e';
+                    fCtx.fillRect(0, 0, 256, 512);
+
+                    // Yanardöner yeşil-mavi parlama gradyanı
+                    const radialGrad = fCtx.createRadialGradient(128, 256, 40, 128, 256, 280);
+                    radialGrad.addColorStop(0, 'rgba(12, 55, 38, 0.45)');   // Metalik koyu yeşil
+                    radialGrad.addColorStop(0.5, 'rgba(18, 28, 70, 0.35)'); // Metalik koyu lacivert
+                    radialGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                    fCtx.fillStyle = radialGrad;
+                    fCtx.fillRect(0, 0, 256, 512);
+
+                    // Tüy lifleri (Fine barbs)
+                    // Shaft (Rachis) konumu x = 92
+                    const rachisX = 92;
+                    fCtx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+                    fCtx.lineWidth = 1.2;
+
+                    for (let y = 10; y < 512; y += 3) {
+                        // Sol lifler (yukarı-sola doğru)
+                        fCtx.beginPath();
+                        fCtx.moveTo(rachisX, y);
+                        fCtx.lineTo(rachisX - 100, y - 25);
+                        fCtx.stroke();
+
+                        // Sağ lifler (yukarı-sağa doğru)
+                        fCtx.beginPath();
+                        fCtx.moveTo(rachisX, y);
+                        fCtx.lineTo(rachisX + 150, y - 20);
+                        fCtx.stroke();
+                    }
+
+                    // Merkez damarı (Shadow lines)
+                    fCtx.strokeStyle = '#050608';
+                    fCtx.lineWidth = 6;
+                    fCtx.beginPath();
+                    fCtx.moveTo(rachisX, 512);
+                    fCtx.quadraticCurveTo(rachisX - 4, 256, rachisX, 10);
+                    fCtx.stroke();
+
+                    // Vane geometrisini oluşturma
+                    const vaneGeo = new THREE.ShapeGeometry(shape);
+                    const vPos = vaneGeo.attributes.position;
+
+                    // Vane geometrisinin koordinatlarını stem eğrisiyle bükme
+                    for (let i = 0; i < vPos.count; i++) {
+                        const vx = vPos.getX(i);
+                        const vy = vPos.getY(i);
+                        const t = vy / 1.15;
+
+                        const cx = Math.sin(t * Math.PI * 0.7) * 0.04;
+                        const cz = (1 - Math.cos(t * Math.PI * 0.5)) * 0.08;
+
+                        // İçe doğru kavis (camber)
+                        const featherCup = -0.04 * Math.sin(((vx + 0.09) / 0.27) * Math.PI) * (1 - t * 0.4);
+
+                        vPos.setX(i, vx + cx);
+                        vPos.setZ(i, cz + featherCup);
+                    }
+                    vaneGeo.computeVertexNormals();
+
+                    const vaneTex = new THREE.CanvasTexture(featherCanvas);
+                    const vaneMat = new THREE.MeshPhysicalMaterial({
+                        map: vaneTex,
+                        side: THREE.DoubleSide,
+                        roughness: 0.15,
+                        metalness: 0.85,
+                        clearcoat: 0.6,
+                        clearcoatRoughness: 0.15
+                    });
+
+                    const vaneMesh = new THREE.Mesh(vaneGeo, vaneMat);
+                    vaneMesh.position.y = -0.45; // Center the feather vane vertically
+                    group.add(vaneMesh);
+
+                    // Tüy Sapı ve Kalem Ucu (Calamus & Rachis & Nib)
+                    const stemSegments = 16;
+                    const stemHeight = 1.25;
+                    const startY = -0.22;
+                    const stemGroup = new THREE.Group();
+
+                    for (let i = 0; i < stemSegments; i++) {
+                        const t = i / stemSegments;
+                        const tNext = (i + 1) / stemSegments;
+
+                        const y1 = startY + t * stemHeight;
+                        const y2 = startY + tNext * stemHeight;
+
+                        const x1 = Math.sin(t * Math.PI * 0.7) * 0.04;
+                        const x2 = Math.sin(tNext * Math.PI * 0.7) * 0.04;
+                        const z1 = (1 - Math.cos(t * Math.PI * 0.5)) * 0.08;
+                        const z2 = (1 - Math.cos(tNext * Math.PI * 0.5)) * 0.08;
+
+                        const r1 = 0.020 * (1 - t * 0.85);
+                        const r2 = 0.020 * (1 - tNext * 0.85);
+
+                        const segmentLen = Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1) + (z2 - z1) * (z2 - z1));
+                        const segGeo = new THREE.CylinderGeometry(r2, r1, segmentLen, 8);
+
+                        const isCalamus = t < 0.22; // Alt kısım yarı saydam kemiksi (calamus)
+                        const segMat = new THREE.MeshStandardMaterial({
+                            color: isCalamus ? 0xdad1c3 : 0xefebe5,
+                            roughness: 0.2,
+                            metalness: 0.1,
+                            transparent: isCalamus,
+                            opacity: isCalamus ? 0.75 : 1.0
+                        });
+
+                        const segMesh = new THREE.Mesh(segGeo, segMat);
+                        segMesh.position.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2);
+
+                        const dir = new THREE.Vector3(x2 - x1, y2 - y1, z2 - z1).normalize();
+                        const alignAxis = new THREE.Vector3(0, 1, 0);
+                        const quaternion = new THREE.Quaternion().setFromUnitVectors(alignAxis, dir);
+                        segMesh.setRotationFromQuaternion(quaternion);
+
+                        stemGroup.add(segMesh);
+                    }
+
+                    // Kalem ucu (Nib - Mürekkepli kesik uç)
+                    const nibGeo = new THREE.CylinderGeometry(0.016, 0.002, 0.06, 8);
+                    const nibMat = new THREE.MeshStandardMaterial({ color: 0x111317, roughness: 0.3 }); // Siyah mürekkep rengi
+                    const nib = new THREE.Mesh(nibGeo, nibMat);
+                    nib.position.set(0, startY - 0.025, 0);
+                    nib.rotation.z = 0.15;
+                    stemGroup.add(nib);
+
+                    stemGroup.position.y = -0.45; // Center the feather stem vertically
+                    group.add(stemGroup);
+                    break;
+                }
+
+                case 8: // Altın Kol Saati
+                    // Saat Grubu (Kameraya eğik duracak şekilde gruplanır)
+                    const watchGroup = new THREE.Group();
+                    watchGroup.position.set(0, 0, 0);
+                    watchGroup.rotation.x = -Math.PI / 4.5; // Kameraya doğru eğim (~40 derece)
+                    watchGroup.rotation.y = Math.PI / 6;   // Derinlik katan hafif yan duruş
+
+                    // Altın Kordon Bağlantıları (Segmentler halinde kıvrımlı açık kordonlar - Küçültüldü)
+                    const linkGeo = new THREE.BoxGeometry(0.11, 0.016, 0.13);
+
+                    // Üst Kordon (3 Segment)
+                    for (let i = 0; i < 3; i++) {
+                        const link = new THREE.Mesh(linkGeo, goldMat);
+                        const zOffset = -0.18 - (i * 0.11) - 0.06;
+                        const yOffset = 0.03 - (i * i * 0.022);
+                        link.position.set(0, yOffset, zOffset);
+                        link.rotation.x = i * 0.15;
+                        watchGroup.add(link);
+                    }
+
+                    // Alt Kordon (3 Segment)
+                    for (let i = 0; i < 3; i++) {
+                        const link = new THREE.Mesh(linkGeo, goldMat);
+                        const zOffset = 0.18 + (i * 0.11) + 0.06;
+                        const yOffset = 0.03 - (i * i * 0.022);
+                        link.position.set(0, yOffset, zOffset);
+                        link.rotation.x = -i * 0.15;
+                        watchGroup.add(link);
+                    }
+
+                    // Altın Saat Kasası (Bezel - Küçültüldü)
+                    const dialGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.06, 24);
+                    const dial = new THREE.Mesh(dialGeo, goldMat);
+                    dial.position.y = 0.03;
+                    watchGroup.add(dial);
+
+                    // Koyu Kırmızı Kadran (Red dial face - Küçültüldü ve koyulaştırıldı)
+                    const scrGeo = new THREE.CylinderGeometry(0.15, 0.15, 0.015, 24);
+                    const redDialMat = new THREE.MeshStandardMaterial({
+                        color: 0x600000, // Daha koyu zengin kırmızı / bordo
+                        roughness: 0.1,
+                        metalness: 0.2
+                    });
+                    const scr = new THREE.Mesh(scrGeo, redDialMat);
+                    scr.position.y = 0.063; // Bezel'in üzerinde
+                    watchGroup.add(scr);
+
+                    // Altın Saat Kolları (Akrep, Yelkovan ve İnce Saniye - Küçültüldü)
+                    const handMat = new THREE.MeshStandardMaterial({
+                        color: 0xffd700,
+                        metalness: 0.95,
+                        roughness: 0.1
+                    });
+
+                    // Akrep
+                    const hourHandGeo = new THREE.BoxGeometry(0.015, 0.008, 0.07);
+                    const hourHand = new THREE.Mesh(hourHandGeo, handMat);
+                    hourHand.position.set(0, 0.071, 0.022); // Kadranın hemen üzeri
+                    hourHand.rotation.y = 0.8;
+                    watchGroup.add(hourHand);
+
+                    // Yelkovan
+                    const minuteHandGeo = new THREE.BoxGeometry(0.012, 0.008, 0.10);
+                    const minuteHand = new THREE.Mesh(minuteHandGeo, handMat);
+                    minuteHand.position.set(0, 0.073, 0.035); // Akrebin üzerinde
+                    minuteHand.rotation.y = -0.6;
+                    watchGroup.add(minuteHand);
+
+                    // Saniye (Kırmızı)
+                    const secondHandGeo = new THREE.BoxGeometry(0.004, 0.008, 0.11);
+                    const secondHandMat = new THREE.MeshStandardMaterial({ color: 0xff3333 });
+                    const secondHand = new THREE.Mesh(secondHandGeo, secondHandMat);
+                    secondHand.position.set(0, 0.075, 0.04); // Yelkovanın üzerinde
+                    secondHand.rotation.y = 1.8;
+                    watchGroup.add(secondHand);
+
+                    // Koruyucu Cam Kapak (Yansıma efekti - Küçültüldü)
+                    const watchGlassGeo = new THREE.CylinderGeometry(0.15, 0.15, 0.008, 24);
+                    const watchGlassMat = new THREE.MeshPhysicalMaterial({
+                        color: 0xffffff,
+                        transparent: true,
+                        opacity: 0.25,
+                        roughness: 0.0,
+                        transmission: 0.9,
+                        ior: 1.5
+                    });
+                    const watchGlass = new THREE.Mesh(watchGlassGeo, watchGlassMat);
+                    watchGlass.position.y = 0.079;
+                    watchGroup.add(watchGlass);
+
+                    group.add(watchGroup);
+                    break;
+
+                case 9: { // Plastik Kart 1 (Once Upon a Time)
+                    const cardGeo = new THREE.BoxGeometry(0.75, 1.2, 0.03);
+                    const cardMat = new THREE.MeshStandardMaterial({ color: 0xc2a679, roughness: 0.15, metalness: 0.6 });
+                    const cardMesh = new THREE.Mesh(cardGeo, cardMat);
+                    group.add(cardMesh);
+
+                    // Yerel klasörden resmi yükle
+                    const tLoader = new THREE.TextureLoader();
+                    // 'once_upon_a_time.jpg' dosyasını HTML ile aynı klasöre koymanız yeterlidir.
+                    const posterTex = tLoader.load('image.png');
+
+                    const desGeo = new THREE.PlaneGeometry(0.7, 1.15);
+                    const desMat = new THREE.MeshBasicMaterial({ map: posterTex });
+                    const desMesh = new THREE.Mesh(desGeo, desMat);
+                    desMesh.position.z = 0.016;
+                    group.add(desMesh);
+                    break;
+                }
+
+                case 10: { // Plastik Kart 2 (İkizler)
+                    const cardGeo = new THREE.BoxGeometry(0.75, 1.2, 0.03);
+                    const cardMat = new THREE.MeshStandardMaterial({ color: 0xc2a679, roughness: 0.15, metalness: 0.6 });
+                    const cardMesh = new THREE.Mesh(cardGeo, cardMat);
+                    group.add(cardMesh);
+
+                    // Yerel klasörden resmi yükle
+                    const tLoader = new THREE.TextureLoader();
+                    // 'image2.png' dosyasını HTML ile aynı klasöre koymanız yeterlidir.
+                    const posterTex = tLoader.load('image2.png');
+
+                    const desGeo = new THREE.PlaneGeometry(0.7, 1.15);
+                    const desMat = new THREE.MeshBasicMaterial({ map: posterTex });
+                    const desMesh = new THREE.Mesh(desGeo, desMat);
+                    desMesh.position.z = 0.016;
+                    group.add(desMesh);
+                    break;
+                }
+            }
+
+            return group;
+        }
+
+        // Viewport Ekleme
+        function createView(element, itemId) {
+            const scene = new THREE.Scene();
+
+            // Kamera
+            const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+            camera.position.z = 2.8;
+
+            // Işıklandırma
+            const ambient = new THREE.AmbientLight(0xffffff, 0.75);
+            scene.add(ambient);
+
+            const direct = new THREE.DirectionalLight(0xffffff, 0.85);
+            direct.position.set(5, 5, 5);
+            scene.add(direct);
+
+            // Obje Ekleme
+            const group = create3DObject(itemId);
+            scene.add(group);
+
+            const view = { element, scene, camera, group };
+            views.push(view);
+            return view;
+        }
+
+        // Kutuyu Sürükleyerek Döndürme (Drag to Rotate) ve Tıklayarak Açıp Kapatma
+        let isChestDragging = false;
+        let chestDragStart = { x: 0, y: 0 };
+        let chestRotation = { x: 270, y: 90 };
+        const maxRotationX = 315;
+        const minRotationX = 225;
+
+        chestScene.addEventListener('mousedown', (e) => {
+            isChestDragging = true;
+            chestDragStart = { x: e.clientX, y: e.clientY };
+            chestScene.style.transition = 'none'; // Sürüklerken transition olmasın
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isChestDragging) return;
+            const deltaMove = {
+                x: e.clientX - chestDragStart.x,
+                y: e.clientY - chestDragStart.y
+            };
+
+            chestRotation.y += deltaMove.x * 0.35;
+            chestRotation.x -= deltaMove.y * 0.35;
+            chestRotation.x = Math.max(minRotationX, Math.min(maxRotationX, chestRotation.x));
+
+            chestScene.style.transform = `rotateX(${chestRotation.x}deg) rotateY(${chestRotation.y}deg) rotateZ(50deg)`;
+            chestDragStart = { x: e.clientX, y: e.clientY };
+        });
+
+        window.addEventListener('mouseup', () => {
+            if (!isChestDragging) return;
+            isChestDragging = false;
+            chestScene.style.transition = 'transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+        });
+
+        // Mobil Dokunmatik Eventler
+        chestScene.addEventListener('touchstart', (e) => {
+            isChestDragging = true;
+            chestDragStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            chestScene.style.transition = 'none';
+        });
+
+        window.addEventListener('touchmove', (e) => {
+            if (!isChestDragging) return;
+            const deltaMove = {
+                x: e.touches[0].clientX - chestDragStart.x,
+                y: e.touches[0].clientY - chestDragStart.y
+            };
+
+            chestRotation.y += deltaMove.x * 0.35;
+            chestRotation.x -= deltaMove.y * 0.35;
+            chestRotation.x = Math.max(minRotationX, Math.min(maxRotationX, chestRotation.x));
+
+            chestScene.style.transform = `rotateX(${chestRotation.x}deg) rotateY(${chestRotation.y}deg) rotateZ(50deg)`;
+            chestDragStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        });
+
+        window.addEventListener('touchend', () => {
+            if (!isChestDragging) return;
+            isChestDragging = false;
+            chestScene.style.transition = 'transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+        });
+
+        // Click Tespiti (Sürükleme Yapılmadıysa Tıklama Kabul Et)
+        let clickStartPos = { x: 0, y: 0 };
+        chestScene.addEventListener('pointerdown', (e) => {
+            clickStartPos = { x: e.clientX, y: e.clientY };
+        });
+
+        chestScene.addEventListener('pointerup', (e) => {
+            const distance = Math.hypot(e.clientX - clickStartPos.x, e.clientY - clickStartPos.y);
+            if (distance < 5) {
+                toggleChest();
+            }
+        });
+
+        function toggleChest() {
+            if (!isChestOpen) {
+                chest.classList.add('open');
+                isChestOpen = true;
+                instruction.style.opacity = '0';
+
+                setTimeout(() => {
+                    scatterItems();
+                }, 600);
+            } else {
+                closeChest();
+            }
+        }
+
+        // Kutuyu Kapatma
+        function closeChest() {
+            chest.classList.remove('open');
+            isChestOpen = false;
+
+            instruction.style.opacity = '1';
+            instruction.textContent = "Kutuyu Açmak İçin Tıkla";
+
+            const wrappers = document.querySelectorAll('.item-wrapper');
+            wrappers.forEach(wrapper => {
+                wrapper.style.transform = `translate(-50%, -50%) scale(0.1)`;
+                wrapper.style.opacity = '0';
+                wrapper.style.pointerEvents = 'none';
+            });
+
+            setTimeout(() => {
+                if (isChestOpen) return;
+
+                // Modal view haricindekileri temizle
+                const newViews = [];
+                views.forEach(view => {
+                    if (view === modalView) {
+                        newViews.push(view);
+                    } else {
+                        view.group.traverse(child => {
+                            if (child.isMesh) {
+                                if (child.geometry) child.geometry.dispose();
+                                if (child.material) {
+                                    if (Array.isArray(child.material)) {
+                                        child.material.forEach(m => m.dispose());
+                                    } else {
+                                        child.material.dispose();
+                                    }
+                                }
+                            }
+                        });
+                    }
+                });
+                views.length = 0;
+                newViews.forEach(v => views.push(v));
+
+                itemsContainer.innerHTML = '';
+            }, 1300);
+        }
+
+        // Kartları Çevresel Dağıtma
+        function scatterItems() {
+            const isMobile = window.innerWidth < 768;
+            const radiusX = isMobile ? window.innerWidth * 0.38 : window.innerWidth * 0.35;
+            const radiusY = isMobile ? window.innerHeight * 0.35 : window.innerHeight * 0.35;
+
+            giftItems.forEach((item, index) => {
+                const angle = (index / giftItems.length) * Math.PI * 2;
+
+                const x = Math.cos(angle) * radiusX;
+                const y = Math.sin(angle) * radiusY;
+                const rotate = Math.random() * 360;
+                const delay = Math.random() * 0.35;
+
+                const wrapper = document.createElement('div');
+                wrapper.className = 'item-wrapper';
+                wrapper.setAttribute('data-title', item.title);
+
+                const inner = document.createElement('div');
+                inner.className = 'item-inner';
+
+                const placeholder = document.createElement('div');
+                placeholder.className = 'item-3d-placeholder';
+                inner.appendChild(placeholder);
+
+                inner.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openModal(item);
+                });
+
+                wrapper.appendChild(inner);
+                itemsContainer.appendChild(wrapper);
+
+                // Viewport görünümü ekle
+                createView(placeholder, item.id);
+
+                requestAnimationFrame(() => {
+                    setTimeout(() => {
+                        wrapper.style.opacity = '1';
+                        wrapper.style.pointerEvents = 'auto';
+                        wrapper.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(1)`;
+                        inner.style.setProperty('--card-rotation', `${rotate}deg`);
+                    }, delay * 1000);
+                });
+            });
+        }
+
+        // Modal Yönetimi (Etkileşim 2)
+        let modalView = null;
+
+        function openModal(item) {
+            modalTitle.textContent = item.title;
+            modalDesc.innerHTML = item.desc;
+            modal.classList.add('active');
+
+            const placeholder = document.getElementById('modal-3d-placeholder');
+
+            // Eğer önceki bir modal görünümü varsa temizle
+            if (modalView) {
+                const index = views.indexOf(modalView);
+                if (index > -1) views.splice(index, 1);
+            }
+
+            modalView = createView(placeholder, item.id);
+            // Modal içindeki modeli biraz daha büyük göster
+            modalView.group.scale.set(1.4, 1.4, 1.4);
+            // Başlangıç dönüş açısı
+            modalView.group.rotation.set(0.2, 0.5, 0);
+        }
+
+        function closeModal() {
+            modal.classList.remove('active');
+            if (modalView) {
+                // Bellek temizliği (Dispose)
+                modalView.group.traverse(child => {
+                    if (child.isMesh) {
+                        if (child.geometry) child.geometry.dispose();
+                        if (child.material) {
+                            if (Array.isArray(child.material)) {
+                                child.material.forEach(m => m.dispose());
+                            } else {
+                                child.material.dispose();
+                            }
+                        }
+                    }
+                });
+
+                const index = views.indexOf(modalView);
+                if (index > -1) views.splice(index, 1);
+                modalView = null;
+            }
+        }
+
+        modalClose.addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+
+        // Modal Objesi Etkileşimli Döndürme (Drag to Rotate)
+        let isDragging = false;
+        let previousMousePosition = { x: 0, y: 0 };
+        const modalPlaceholder = document.getElementById('modal-icon');
+
+        const dragStart = (x, y) => {
+            isDragging = true;
+            previousMousePosition = { x, y };
+        };
+
+        const dragMove = (x, y) => {
+            if (!isDragging || !modalView) return;
+            const deltaMove = {
+                x: x - previousMousePosition.x,
+                y: y - previousMousePosition.y
+            };
+            modalView.group.rotation.y += deltaMove.x * 0.01;
+            modalView.group.rotation.x += deltaMove.y * 0.01;
+            previousMousePosition = { x, y };
+        };
+
+        const dragEnd = () => { isDragging = false; };
+
+        // Mouse Eventleri
+        modalPlaceholder.addEventListener('mousedown', (e) => dragStart(e.clientX, e.clientY));
+        window.addEventListener('mousemove', (e) => dragMove(e.clientX, e.clientY));
+        window.addEventListener('mouseup', dragEnd);
+
+        // Dokunmatik Ekran Eventleri
+        modalPlaceholder.addEventListener('touchstart', (e) => dragStart(e.touches[0].clientX, e.touches[0].clientY));
+        window.addEventListener('touchmove', (e) => dragMove(e.touches[0].clientX, e.touches[0].clientY));
+        window.addEventListener('touchend', dragEnd);
+
+
+        // Ana WebGL Render Döngüsü (Animation Loop)
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Tüm 3B objeleri eksenlerinde yavaşça döndür
+            views.forEach(view => {
+                // Sadece modal aktif değilse ya da modal dışındaki kart objelerini otomatik döndür
+                if (view !== modalView) {
+                    view.group.rotation.y += 0.01;
+                    view.group.rotation.x += 0.005;
+                }
+            });
+
+            // Arka planı tamamen şeffaf yapıp temizle
+            renderer.setClearColor(0x000000, 0);
+            renderer.clear();
+
+            // Her bir görünüm penceresi (Scissor Test) için çizim yap
+            views.forEach(view => {
+                const rect = view.element.getBoundingClientRect();
+
+                // Sadece ekranda görünür olan pencereleri çiz
+                if (rect.top < window.innerHeight && rect.bottom > 0 && rect.left < window.innerWidth && rect.right > 0) {
+                    const width = rect.right - rect.left;
+                    const height = rect.bottom - rect.top;
+                    const left = rect.left;
+                    const bottom = renderer.domElement.clientHeight - rect.bottom;
+
+                    // Renderer'ın sadece bu elemana ait kutuyu çizmesini sağla
+                    renderer.setViewport(left, bottom, width, height);
+                    renderer.setScissor(left, bottom, width, height);
+                    renderer.setScissorTest(true);
+
+                    view.camera.aspect = width / height;
+                    view.camera.updateProjectionMatrix();
+
+                    renderer.render(view.scene, view.camera);
+                }
+            });
+        }
+
+        // Döngüyü Başlat
+        animate();
+    </script>
+</body>
+
+</html>
